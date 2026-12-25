@@ -1,45 +1,43 @@
 # AnimeFlow — 完整开发技术规格与实施手册
 
-> 版本：V1.1  
-> 项目类型：Windows 本地桌面应用  
-> 产品定位：个人动漫资源发现、下载与媒体管理工作台  
-> 核心技术：Tauri 2 + Vue 3 + TypeScript + Rust + SQLite  
-> UI 设计参考：unslop  
-> 开发资源原则：优先使用国内可访问的可靠镜像  
-> 核心调整：下载器优先，网盘最后开发
+**文档版本：** V2.0  
+**文档状态：** 正式需求基线 / 可进入开发  
+**项目类型：** Windows 本地动漫资源发现、下载与媒体库管理工作台  
+**目标平台：** Windows 10 / Windows 11 64 位  
+**核心技术栈：** Tauri 2 + Vue 3 + TypeScript + Rust + SQLite  
+**产品设计方向：** Modern Editorial + Soft Glass + Anime Media Library
 
 ---
 
 # 目录
 
 1. 项目概述
-2. 产品目标与功能优先级
-3. 核心业务流程
-4. 技术架构
-5. 技术选型
-6. 项目目录结构
-7. 功能模块设计
-8. 资源站管理
-9. 搜索与资源解析引擎
-10. 统一下载管理系统
-11. qBittorrent 适配器
-12. aria2 适配器
-13. 迅雷适配器（条件性开发）
-14. 网盘管理（最后阶段）
-15. 媒体库管理
-16. 数据库设计
-17. 前后端通信规范
-18. UI/UX 设计规范
-19. 国内镜像与开发资源
-20. Windows 环境部署
-21. 安全与合规要求
-22. 日志与异常恢复
-23. 测试与验收
-24. 开发阶段与实施计划
-25. 打包、安装与升级
-26. 后续扩展规划
-27. 项目开发约束
-28. 参考资源
+2. 产品定位与设计原则
+3. 最终需求与功能边界
+4. 产品功能架构
+5. 技术选型与技术栈
+6. 系统整体架构
+7. 核心业务模块设计
+8. 资源站管理与插件机制
+9. 搜索、解析与资源匹配
+10. 下载器统一管理
+11. 下载任务与做种策略
+12. 文件管理与媒体库
+13. 自动化与定时任务
+14. 网盘扩展规划
+15. 数据库设计
+16. 前端 UI/UX 设计规范
+17. 前后端通信与接口设计
+18. 数据流程与业务流程
+19. 安全、异常与恢复机制
+20. 日志、备份与软件更新
+21. 国内镜像与依赖安装规范
+22. 项目目录结构
+23. 开发阶段与实施计划
+24. 测试与验收标准
+25. 首版交付清单
+26. 后续版本规划
+27. AI 开发 Agent 执行规范
 
 ---
 
@@ -47,798 +45,2935 @@
 
 ## 1.1 项目背景
 
-获取动漫资源通常需要经历：
+用户发现一部感兴趣的动漫后，通常需要通过搜索引擎、动漫资源站、BT 网站等多个渠道寻找下载资源。
 
-1. 搜索动漫。
-2. 在资源站寻找资源。
-3. 查看资源详情。
-4. 判断资源是否有效。
-5. 获取磁力链接、BT 种子或普通下载链接。
-6. 选择合适的下载器。
-7. 监控下载任务。
-8. 整理本地文件。
+传统方式存在以下问题：
 
-这些操作分散在资源站、浏览器、下载器和网盘之间。
+- 需要在多个资源站之间反复切换。
+- 不同资源站的搜索方式和资源格式不统一。
+- 同一动漫可能存在大量重复资源。
+- 资源名称复杂，难以判断版本、集数、分辨率和字幕。
+- 磁力链接、BT 文件和普通下载链接需要不同下载工具处理。
+- 下载任务分散在多个下载器中，不方便统一管理。
+- 已下载动漫缺乏统一的识别、分类和整理方式。
+- 电脑已有媒体文件无法方便地纳入统一媒体库。
 
-AnimeFlow 的目标是将上述流程整合到一个 Windows 本地桌面工作台。
+AnimeFlow 旨在将上述流程整合到一个本地桌面工作台中。
 
-## 1.2 产品定位
+## 1.2 项目目标
 
-AnimeFlow 是一个以资源发现和下载管理为核心的个人工作台。
+AnimeFlow 不只是一个搜索器或下载器，而是一个完整的个人动漫资源管理工作台。
 
-核心定位：
+核心目标：
 
-- 多资源站统一搜索。
-- 资源信息标准化。
-- 磁力、BT、普通下载链接统一管理。
-- 多下载器统一接入。
-- 下载任务统一监控。
-- 本地媒体文件统一管理。
-- 网盘作为后续扩展能力。
+1. 统一管理多个动漫资源站。
+2. 支持多个资源站并行搜索。
+3. 统一解析磁力、BT 和普通下载链接。
+4. 根据资源特征进行筛选、匹配和推荐。
+5. 统一管理 qBittorrent、aria2 等下载器。
+6. 支持已有媒体库扫描、识别和整理。
+7. 支持自动化规则和定时任务。
+8. 提供现代化、专业化、易操作的桌面界面。
+9. 保证数据本地化、可备份、可恢复。
+10. 为后续网盘和其他影视资源扩展预留接口。
 
-## 1.3 产品原则
+## 1.3 产品定位
 
-| 原则 | 要求 |
-|---|---|
-| 本地化 | Windows 本地运行 |
-| 轻量化 | 不引入不必要的服务器 |
-| 下载优先 | 下载器是核心模块 |
-| 统一入口 | 不同下载来源使用统一任务系统 |
-| 多引擎 | 支持 qBittorrent、aria2，预留迅雷 |
-| 可扩展 | 下载器和资源站采用 Adapter |
-| 稳定性 | 任务状态持久化、异常可恢复 |
-| 安全性 | 凭据安全存储，不绕过平台安全限制 |
-| 视觉质量 | 现代 Web 风格、毛玻璃、精致动效 |
+**AnimeFlow = 资源发现 + 资源匹配 + 下载管理 + 媒体库管理 + 自动化工作台。**
 
-## 1.4 运行环境
-
-| 项目 | 要求 |
-|---|---|
-| 操作系统 | Windows 10 / 11 |
-| 架构 | x64 优先 |
-| 桌面框架 | Tauri 2 |
-| 前端 | Vue 3 |
-| 后端 | Rust |
-| 数据库 | SQLite |
-| 网络 | 搜索、下载及平台接口需要网络 |
-| 部署 | 独立 Windows 安装包 |
-| 服务端 | V1 不需要独立服务器 |
-
----
-
-# 2. 产品目标与功能优先级
-
-## 2.1 总体功能优先级
-
-| 优先级 | 模块 | 说明 |
-|---|---|---|
-| P0 | 基础框架 | Tauri、Vue、Rust、SQLite |
-| P0 | UI 系统 | 主框架、设计系统、核心页面 |
-| P0 | 资源站管理 | 内置和自定义资源站 |
-| P0 | 资源搜索 | 多资源站并行搜索 |
-| P0 | 资源解析 | 获取资源详情和下载信息 |
-| P0 | 统一下载管理 | 统一管理所有下载任务 |
-| P0 | qBittorrent | 第一优先级下载器 |
-| P0 | aria2 | 第二优先级下载器 |
-| P0 | 磁力支持 | Magnet URI |
-| P0 | BT 支持 | .torrent 文件及 BT 任务 |
-| P0 | 普通链接 | HTTP / HTTPS 下载 |
-| P0 | 收藏管理 | 收藏动漫和资源 |
-| P1 | 媒体库 | 本地文件扫描和管理 |
-| P1 | 自动化 | 搜索、任务同步和规则调度 |
-| P2 | 迅雷 | 有成熟集成方案再开发 |
-| P3 | 网盘 | 百度、夸克、阿里、天翼 |
-
-**核心开发顺序：资源发现 → 统一下载系统 → qBittorrent → aria2 → 媒体库 → 自动化 → 迅雷评估 → 网盘。**
-
-## 2.2 下载功能范围
-
-AnimeFlow 必须支持以下三类下载输入。
-
-| 输入类型 | 识别方式 | 主要用途 |
-|---|---|---|
-| 磁力链接 | magnet:?xt= | BT 资源下载 |
-| BT 种子 | .torrent 文件 | BT 资源下载 |
-| 普通链接 | HTTP / HTTPS | 文件直链下载 |
-
-下载器能力规划：
-
-| 下载器 | 磁力 | BT 种子 | HTTP / HTTPS | 优先级 |
-|---|---|---|---|---|
-| qBittorrent | 支持 | 支持 | 支持 | 第一 |
-| aria2 | 支持 | 支持 | 支持 | 第二 |
-| 迅雷 | 以实际成熟接口为准 | 以实际成熟接口为准 | 以实际成熟接口为准 | 第三 |
-| 网盘 | 不默认支持 | 不默认支持 | 视官方能力而定 | 最后 |
-
-具体支持情况必须以对应下载器版本和接口测试为准。
-
-## 2.3 下载器选择原则
-
-用户可以在设置中选择：
-
-- 默认下载器。
-- 磁力默认下载器。
-- BT 默认下载器。
-- 普通链接默认下载器。
-
-首版默认策略：
+核心工作流程：
 
 ```text
-磁力链接：
-qBittorrent 优先
-aria2 备用
-
-BT 种子：
-qBittorrent 优先
-aria2 备用
-
-HTTP / HTTPS：
-aria2 优先
-qBittorrent 备用
-
-迅雷：
-暂不作为默认下载器
-```
-
-用户可以手动更换下载器。
-
-不能因为某个下载器连接失败，就直接认定资源无效。
-
----
-
-# 3. 核心业务流程
-
-## 3.1 资源发现流程
-
-```mermaid
-flowchart TD
-    A[打开 AnimeFlow] --> B[搜索动漫名称]
-    B --> C[读取启用的资源站]
-    C --> D[并行搜索]
-    D --> E[结果标准化]
-    E --> F[去重与排序]
-    F --> G[资源列表]
-    G --> H[查看资源详情]
-    H --> I[检测资源信息]
-    I --> J[保存资源]
-    J --> K[选择下载方式]
-```
-
-## 3.2 统一下载流程
-
-```mermaid
-flowchart TD
-    A[选择资源] --> B[识别下载信息]
-    B --> C{下载类型}
-    C -->|磁力链接| D[Magnet]
-    C -->|BT 文件| E[Torrent]
-    C -->|普通链接| F[HTTP/HTTPS]
-    D --> G[下载器选择]
-    E --> G
-    F --> G
-    G --> H[qBittorrent]
-    G --> I[aria2]
-    G --> J[迅雷 预留]
-    H --> K[统一任务管理]
-    I --> K
-    J --> K
-    K --> L[进度同步]
-    L --> M[下载完成]
-    M --> N[媒体库登记]
-```
-
-## 3.3 下载任务恢复流程
-
-```mermaid
-flowchart TD
-    A[应用启动] --> B[读取本地任务]
-    B --> C[连接各下载器]
-    C --> D[查询外部任务]
-    D --> E[比对任务 ID]
-    E --> F{任务是否存在}
-    F -->|是| G[同步状态]
-    F -->|否| H[标记异常或待恢复]
-    G --> I[更新数据库]
-    H --> I
+发现动漫
+   ↓
+搜索资源站
+   ↓
+汇总资源
+   ↓
+解析资源信息
+   ↓
+匹配动漫与集数
+   ↓
+筛选和选择资源
+   ↓
+选择下载器
+   ↓
+执行下载
+   ↓
+下载完成
+   ↓
+识别文件
+   ↓
+重命名与归档
+   ↓
+进入本地媒体库
 ```
 
 ---
 
-# 4. 技术架构
+# 2. 产品定位与设计原则
 
-## 4.1 总体架构
+## 2.1 使用模式
 
-采用 Tauri 2 桌面应用架构。
+软件同时支持三种工作模式。
 
-```mermaid
-flowchart TB
-    subgraph UI[Vue 3 前端]
-        A[工作台]
-        B[资源发现]
-        C[收藏管理]
-        D[下载任务]
-        E[媒体库]
-        F[设置中心]
-    end
+| 模式 | 说明 | 适用场景 |
+|---|---|---|
+| 手动模式 | 所有搜索、选择和下载由用户操作 | 精确控制 |
+| 半自动模式 | 自动搜索、解析、匹配、推荐，用户确认下载 | 默认模式 |
+| 自动模式 | 根据用户设定的规则自动搜索和下载 | 长期追更 |
 
-    subgraph APP[Rust 应用核心]
-        G[Application Layer]
-        H[Search Engine]
-        I[Source Manager]
-        J[Parser Engine]
-        K[Download Manager]
-        L[Media Library]
-        M[Task Scheduler]
-    end
+默认采用半自动模式。
 
-    subgraph ADAPTER[适配器层]
-        N[qBittorrent Adapter]
-        O[aria2 Adapter]
-        P[迅雷 Adapter]
-        Q[Cloud Drive Adapter]
-        R[Source Adapter]
-    end
+自动模式必须具有明确的下载规则、白名单和资源匹配条件，不允许仅凭模糊名称自动下载。
 
-    subgraph INFRA[基础设施]
-        S[SQLite]
-        T[HTTP Client]
-        U[文件系统]
-        V[日志系统]
-    end
+## 2.2 核心设计原则
 
-    UI --> G
-    G --> H
-    G --> I
-    G --> J
-    G --> K
-    G --> L
-    G --> M
+- 本地优先：业务数据默认保存在本机。
+- 轻量化：不引入不必要的后台服务和大型基础设施。
+- 模块化：资源站、下载器、媒体库和网盘采用独立适配器。
+- 可扩展：首版只面向动漫，底层模型兼容其他影视资源。
+- 可恢复：任务和数据异常后可以恢复。
+- 可控：文件修改、删除和自动下载均有明确的操作边界。
+- 可观察：关键任务具有状态、进度和错误信息。
+- 不重复：单个下载任务默认不自动重复提交。
 
-    H --> R
-    K --> N
-    K --> O
-    K --> P
-    K --> Q
-    G --> S
-    I --> T
-    J --> T
-    L --> U
-    G --> V
+## 2.3 不在首版实现的内容
+
+- 完整动漫百科和动漫信息数据库。
+- 在线影视播放系统。
+- 自研 BT 下载引擎。
+- 自研媒体播放器。
+- 云端用户体系。
+- 多用户权限系统。
+- 强制云端同步。
+- 网盘作为首版下载核心。
+- 未经官方授权或成熟公开接口支持的迅雷集成。
+
+---
+
+# 3. 最终需求与功能边界
+
+## 3.1 已确认的需求决策
+
+| 编号 | 需求 | 最终决定 |
+|---|---|---|
+| R01 | 使用模式 | 手动、半自动、全自动均支持 |
+| R02 | 动漫资料 | 暂不建设完整动漫信息系统 |
+| R03 | 资源类型 | 首版动漫，底层兼容其他影视资源 |
+| R04 | 资源站 | 内置 + 自定义 + 在线配置更新 |
+| R05 | 搜索方式 | 多站并行 + 单站搜索 |
+| R06 | 资源筛选 | 分辨率、字幕、大小、视频编码 |
+| R07 | 文件整理 | 原名保留或自动重命名归档 |
+| R08 | 做种管理 | AnimeFlow 统一管理，默认不做种 |
+| R09 | 下载器 | 多下载器并行工作，单任务不默认重复提交 |
+| R10 | 媒体库 | 支持完整扫描、识别、整理和重命名 |
+| R11 | 定时任务 | 支持，默认关闭 |
+| R12 | 后台运行 | 关闭窗口进入系统托盘，下载继续 |
+| R13 | 数据安全 | 一键备份与恢复 |
+| R14 | 软件更新 | 先实现检测提示，后续实现自动更新 |
+| R15 | 资源匹配 | 名称别名库 + 规则匹配 + 用户确认 |
+| R16 | 目录规划 | 下载目录和媒体库目录完全自定义 |
+| R17 | 文件识别 | 支持集数、季数、分辨率、编码、字幕、重复检测 |
+| R18 | 异常处理 | 默认保留失败记录，不自动重复提交 |
+| R19 | 插件机制 | 支持配置型资源站和独立插件包 |
+| R20 | 操作安全 | 自动化白名单、预览、撤销、独立删除确认 |
+
+## 3.2 首版功能优先级
+
+| 优先级 | 功能 | 说明 |
+|---|---|---|
+| P0 | 资源站管理 | 核心功能 |
+| P0 | 多站并行搜索 | 核心功能 |
+| P0 | 资源解析与匹配 | 核心功能 |
+| P0 | qBittorrent 接入 | 第一优先级下载器 |
+| P0 | aria2 接入 | 第二优先级下载器 |
+| P0 | 磁力、BT、HTTP/HTTPS 下载 | 核心下载入口 |
+| P0 | 下载任务管理 | 核心功能 |
+| P0 | 媒体库扫描 | 核心功能 |
+| P0 | 文件识别与整理 | 核心功能 |
+| P0 | 自定义目录 | 核心功能 |
+| P0 | 系统托盘 | 核心功能 |
+| P0 | 数据备份恢复 | 核心功能 |
+| P1 | 自动化规则 | 增强功能 |
+| P1 | 定时任务 | 增强功能 |
+| P1 | 资源站插件包 | 基础架构预留，逐步实现 |
+| P1 | 迅雷 | 通过集成可行性审核后开发 |
+| P2 | 网盘 | 后续阶段 |
+| P2 | 多影视资源类型 | 后续扩展 |
+| P2 | 自动更新安装 | 后续扩展 |
+
+---
+
+# 4. 产品功能架构
+
+## 4.1 一级功能模块
+
+```text
+AnimeFlow
+│
+├── 工作台 Dashboard
+│   ├── 今日任务
+│   ├── 下载统计
+│   ├── 资源统计
+│   ├── 最近添加
+│   └── 异常提醒
+│
+├── 资源发现 Discovery
+│   ├── 全站搜索
+│   ├── 单站搜索
+│   ├── 搜索历史
+│   ├── 资源筛选
+│   ├── 资源详情
+│   └── 资源匹配
+│
+├── 资源站管理 Sources
+│   ├── 内置资源站
+│   ├── 自定义资源站
+│   ├── 资源站配置
+│   ├── 资源站测试
+│   ├── 资源站优先级
+│   └── 在线配置更新
+│
+├── 我的收藏 Favorites
+│   ├── 收藏列表
+│   ├── 别名管理
+│   ├── 自动搜索规则
+│   └── 追更任务
+│
+├── 下载管理 Downloads
+│   ├── 全部任务
+│   ├── 正在下载
+│   ├── 等待下载
+│   ├── 已完成
+│   ├── 失败任务
+│   ├── 下载器管理
+│   └── 做种策略
+│
+├── 媒体库 Library
+│   ├── 媒体目录
+│   ├── 动漫列表
+│   ├── 集数管理
+│   ├── 文件识别
+│   ├── 重复检测
+│   ├── 文件整理
+│   └── 操作历史
+│
+├── 自动化 Automation
+│   ├── 自动搜索
+│   ├── 自动下载
+│   ├── 定时任务
+│   ├── 自动整理
+│   └── 规则管理
+│
+├── 设置 Settings
+│   ├── 常规设置
+│   ├── 下载路径
+│   ├── 下载器设置
+│   ├── 数据备份
+│   ├── 软件更新
+│   ├── 日志管理
+│   └── 关于软件
+│
+└── 后续扩展
+    ├── 迅雷
+    ├── 网盘管理
+    └── 其他影视类型
 ```
 
-## 4.2 分层职责
+## 4.2 页面导航
 
-### Vue 前端
+侧边栏建议采用：
 
-- 页面和组件。
-- 用户交互。
-- 搜索和筛选。
-- 下载任务展示。
-- 进度和状态展示。
-- 设置管理。
-- 动效和主题。
+1. 工作台
+2. 资源发现
+3. 我的收藏
+4. 下载管理
+5. 媒体库
+6. 自动化
+7. 资源站
+8. 设置
 
-### Rust 后端
+全局顶部区域：
 
-- 业务逻辑。
+- 全局搜索
+- 下载任务状态
+- 通知中心
+- 系统状态
+- 用户设置入口
+
+---
+
+# 5. 技术选型与技术栈
+
+## 5.1 最终技术路线
+
+**正式采用：Tauri 2 + Vue 3 + TypeScript + Rust + SQLite。**
+
+不再以 WPF、Electron 或 Python 桌面框架作为主架构。
+
+## 5.2 技术选型表
+
+| 层级 | 技术 | 用途 |
+|---|---|---|
+| 桌面框架 | Tauri 2 | Windows 桌面程序 |
+| 前端框架 | Vue 3 | UI 和业务交互 |
+| 开发语言 | TypeScript | 前端类型约束 |
+| 构建工具 | Vite | 前端开发与打包 |
+| 状态管理 | Pinia | 全局状态 |
+| 路由 | Vue Router | 页面路由 |
+| CSS | Tailwind CSS | 样式系统 |
+| UI 基础 | Reka UI | 无障碍基础交互 |
+| 图标 | Lucide Vue Next | 统一图标 |
+| 动效 | VueUse Motion + CSS | 轻量动效 |
+| 图表 | ECharts | 数据统计 |
+| 后端 | Rust | 核心业务 |
+| 异步运行时 | Tokio | 异步任务 |
+| HTTP | Reqwest | 网络请求 |
+| HTML 解析 | Scraper | 资源站解析 |
+| 序列化 | Serde | 数据结构转换 |
+| 数据库 | SQLite | 本地数据存储 |
+| 数据访问 | SQLx | 数据库操作 |
+| 日志 | Tracing | 日志与诊断 |
+| 错误处理 | Thiserror / anyhow | 错误管理 |
+| 凭据管理 | Windows Credential Manager / Keyring | 敏感信息保存 |
+| 文件监听 | Notify | 文件系统变化监控 |
+
+## 5.3 技术选型原则
+
+### 前端
+
+采用 Vue 3 Composition API。
+
+要求：
+
+- TypeScript strict 模式。
+- 组件职责清晰。
+- UI 与业务逻辑分离。
+- 不允许前端直接操作 SQLite。
+- 不在 Vue 中实现复杂 HTML 解析。
+- 下载任务和搜索任务采用事件驱动更新。
+
+### 后端
+
+Rust 负责：
+
+- 核心业务逻辑。
 - 资源站请求和解析。
-- 资源标准化。
-- 下载器调度。
-- 下载任务持久化。
-- 文件管理。
-- SQLite。
-- 日志和异常处理。
+- 搜索调度。
+- 资源匹配。
+- 下载器适配。
+- 文件扫描和整理。
+- 媒体库管理。
+- 自动化任务。
+- 数据库读写。
+- 备份与恢复。
 
-### Adapter 适配层
+### 数据库
 
-每种下载器独立实现。
+使用 SQLite，不部署独立数据库服务。
 
-核心业务只调用统一接口，不直接依赖具体下载器。
+数据库必须支持：
 
----
-
-# 5. 技术选型
-
-## 5.1 前端
-
-| 技术 | 用途 |
-|---|---|
-| Tauri 2 | 桌面应用 |
-| Vue 3 | 前端框架 |
-| TypeScript | 类型安全 |
-| Vite | 构建 |
-| Pinia | 状态管理 |
-| Vue Router | 路由 |
-| Tailwind CSS | 样式 |
-| Reka UI | 基础交互组件 |
-| Lucide Vue Next | 图标 |
-| VueUse Motion | 动效 |
-| ECharts | 数据展示 |
-
-## 5.2 后端
-
-| 技术 | 用途 |
-|---|---|
-| Rust | 核心业务 |
-| Tokio | 异步运行 |
-| Reqwest | HTTP |
-| Scraper | HTML 解析 |
-| Serde | 序列化 |
-| SQLx | SQLite |
-| Tracing | 日志 |
-| Thiserror | 错误处理 |
-| Keyring | 凭据管理 |
-| Notify | 文件监听 |
-
-## 5.3 下载器
-
-| 下载器 | 接口 |
-|---|---|
-| qBittorrent | Web API |
-| aria2 | JSON-RPC |
-| 迅雷 | 仅评估官方或成熟公开集成方案 |
-| 网盘 | 官方开放 API |
-
-不自行实现 BT 协议，不自行开发下载引擎。
+- 外键约束。
+- 事务。
+- 数据库迁移。
+- WAL 模式。
+- 定期备份。
+- 异常恢复。
 
 ---
 
-# 6. 项目目录结构
+# 6. 系统整体架构
+
+## 6.1 分层架构
 
 ```text
-AnimeFlow/
-│
-├─ frontend/
-│  ├─ public/
-│  └─ src/
-│     ├─ assets/
-│     ├─ components/
-│     │  ├─ common/
-│     │  ├─ layout/
-│     │  ├─ anime/
-│     │  ├─ resource/
-│     │  └─ download/
-│     ├─ layouts/
-│     ├─ pages/
-│     │  ├─ dashboard/
-│     │  ├─ discovery/
-│     │  ├─ favorites/
-│     │  ├─ downloads/
-│     │  ├─ library/
-│     │  └─ settings/
-│     ├─ stores/
-│     ├─ composables/
-│     ├─ services/
-│     ├─ router/
-│     ├─ styles/
-│     ├─ types/
-│     └─ utils/
-│
-├─ src-tauri/
-│  ├─ capabilities/
-│  ├─ icons/
-│  ├─ migrations/
-│  └─ src/
-│     ├─ main.rs
-│     ├─ lib.rs
-│     ├─ commands/
-│     ├─ application/
-│     ├─ domain/
-│     ├─ infrastructure/
-│     ├─ adapters/
-│     │  ├─ sources/
-│     │  ├─ downloaders/
-│     │  │  ├─ qbittorrent/
-│     │  │  ├─ aria2/
-│     │  │  └─ thunder/
-│     │  └─ cloud_drives/
-│     ├─ database/
-│     ├─ scheduler/
-│     ├─ events/
-│     ├─ security/
-│     └─ utils/
-│
-├─ docs/
-│  ├─ ARCHITECTURE.md
-│  ├─ DATABASE.md
-│  ├─ DOWNLOAD_ADAPTER.md
-│  ├─ SOURCE_ADAPTER.md
-│  ├─ DESIGN_SYSTEM.md
-│  ├─ UI_GUIDELINES.md
-│  ├─ MIRROR_GUIDE.md
-│  └─ DEVELOPMENT.md
-│
-├─ scripts/
-│  ├─ check-env.ps1
-│  ├─ setup-dev.ps1
-│  └─ build-release.ps1
-│
-├─ .agents/
-│  └─ skills/
-│     └─ unslop/
-│
-├─ .cargo/
-│  └─ config.toml
-│
-├─ .gitignore
-├─ AGENTS.md
-├─ README.md
-└─ LICENSE
+┌──────────────────────────────────────┐
+│             Vue 3 Frontend           │
+│                                      │
+│ Dashboard / Discovery / Downloads    │
+│ Library / Sources / Automation      │
+└──────────────────┬───────────────────┘
+                   │
+            Tauri Commands
+            Tauri Events
+                   │
+┌──────────────────▼───────────────────┐
+│          Application Layer           │
+│                                      │
+│ Search Application                   │
+│ Download Application                 │
+│ Library Application                  │
+│ Automation Application               │
+└──────────────────┬───────────────────┘
+                   │
+┌──────────────────▼───────────────────┐
+│             Domain Layer             │
+│                                      │
+│ Resource / Anime / DownloadTask      │
+│ Source / MediaFile / AutomationRule  │
+└──────────────────┬───────────────────┘
+                   │
+┌──────────────────▼───────────────────┐
+│          Infrastructure Layer        │
+│                                      │
+│ SQLite / HTTP / Parser / FileSystem  │
+│ qBittorrent / aria2 / Plugins        │
+└──────────────────────────────────────┘
 ```
 
+## 6.2 架构要求
+
+1. 前端只负责展示、交互和状态管理。
+2. 所有核心业务由 Rust 执行。
+3. 业务逻辑不能直接写在 Tauri Command 中。
+4. Command 作为前后端通信入口。
+5. 复杂任务通过后台任务执行。
+6. 任务状态通过 Tauri Events 推送。
+7. 下载器、资源站和网盘采用统一接口。
+8. 数据库访问必须经过 Repository 层。
+
+## 6.3 后台任务模型
+
+所有长时间运行的任务均采用后台执行。
+
+例如：
+
+- 多站搜索。
+- 资源详情解析。
+- 下载状态同步。
+- 媒体库扫描。
+- 文件识别。
+- 自动整理。
+- 定时任务。
+
+任务需要具备：
+
+- task_id。
+- 状态。
+- 进度。
+- 开始时间。
+- 结束时间。
+- 错误信息。
+- 取消能力（适用时）。
+- 恢复策略（适用时）。
+
 ---
 
-# 7. 功能模块设计
+# 7. 核心业务模块设计
 
-## 7.1 工作台 Dashboard
+## 7.1 SourceManager
 
-展示：
-
-- 资源总数。
-- 已收藏动漫。
-- 正在下载任务。
-- 已完成任务。
-- 最近搜索。
-- 最近收藏。
-- 下载器连接状态。
-- 资源站状态。
-
-统计数据来自 SQLite。
-
-下载进度通过事件更新，不需要整个页面频繁刷新。
-
-## 7.2 动漫管理
+负责资源站管理。
 
 功能：
 
-- 添加动漫。
-- 编辑动漫。
-- 设置封面。
-- 设置标签。
-- 收藏和取消收藏。
-- 查看关联资源。
-- 查看下载历史。
+- 读取内置资源站配置。
+- 导入自定义资源站。
+- 启用和禁用资源站。
+- 测试资源站连接。
+- 修改优先级。
+- 更新在线配置。
+- 查看资源站健康状态。
 
-## 7.3 资源发现
+## 7.2 SearchEngine
+
+负责统一搜索。
 
 功能：
 
-- 关键词搜索。
-- 多资源站并行搜索。
-- 资源站筛选。
-- 分辨率筛选。
-- 文件大小筛选。
-- 发布时间排序。
+- 多站并行搜索。
+- 单站搜索。
+- 搜索超时管理。
+- 搜索结果汇总。
+- 重复资源识别。
+- 搜索历史记录。
+- 失败站点隔离。
+
+## 7.3 ParserEngine
+
+负责资源解析。
+
+支持解析：
+
+- 资源标题。
+- 磁力链接。
+- BT 文件链接。
+- HTTP/HTTPS 下载链接。
+- 文件大小。
+- 分辨率。
+- 字幕信息。
+- 视频编码。
+- 季数。
+- 集数。
+- 字幕组或发布组信息。
+
+解析结果必须保留原始标题和原始来源信息。
+
+## 7.4 ResourceMatcher
+
+负责资源与动漫的匹配。
+
+匹配方式：
+
+**名称别名库 + 规则匹配 + 用户手动确认。**
+
+不依赖完整动漫百科。
+
+匹配流程：
+
+```text
+资源标题
+   ↓
+名称标准化
+   ↓
+别名库匹配
+   ↓
+规则提取
+   ↓
+集数与季数识别
+   ↓
+置信度计算
+   ↓
+高置信度自动匹配
+   ↓
+低置信度用户确认
+```
+
+匹配信息包括：
+
+- 原始名称。
+- 标准名称。
+- 别名。
+- 季数。
+- 集数。
+- 年份（可识别时）。
+- 字幕组。
+- 版本信息。
+
+必须允许用户修改匹配结果。
+
+## 7.5 ResourceManager
+
+负责统一管理资源。
+
+功能：
+
 - 资源详情。
-- 资源有效性检测。
-- 收藏资源。
+- 资源去重。
+- 资源收藏。
+- 资源标签。
+- 资源筛选。
+- 资源匹配状态。
+- 下载入口。
 
-## 7.4 下载管理
+## 7.6 DownloadManager
 
-这是项目核心模块。
+负责下载任务统一管理。
 
-功能：
+不实现下载引擎。
 
-- 粘贴磁力链接。
-- 导入 BT 种子文件。
-- 输入普通下载链接。
-- 从资源站直接提交下载。
-- 选择下载器。
-- 设置下载目录。
-- 设置任务名称。
-- 暂停和恢复。
-- 删除任务。
-- 查询进度。
-- 查看速度。
-- 查看错误。
-- 任务恢复。
-- 下载完成通知。
+通过适配器调用：
 
-## 7.5 媒体库
+- qBittorrent。
+- aria2。
+- 后续迅雷。
+
+## 7.7 MediaLibrary
+
+负责本地媒体文件管理。
 
 功能：
 
-- 设置媒体目录。
-- 扫描文件。
-- 识别视频和字幕。
-- 关联动漫。
-- 显示文件信息。
-- 显示文件路径。
-- 检查文件是否存在。
+- 多目录扫描。
+- 文件识别。
+- 动漫名称识别。
+- 季数识别。
+- 集数识别。
+- 分辨率识别。
+- 编码识别。
+- 字幕文件关联。
+- 重复文件检测。
+- 文件归档。
+- 文件重命名。
 
-默认只索引文件，不自动移动或删除。
+## 7.8 AutomationEngine
 
-## 7.6 设置中心
+负责自动化规则。
 
-分类：
+功能：
 
-- 常规设置。
-- 资源站设置。
-- 下载器设置。
-- 下载路径设置。
-- 自动化设置。
-- 媒体库设置。
-- 外观设置。
-- 数据管理。
-- 日志与诊断。
-- 网盘设置（后续开放）。
+- 定时搜索。
+- 收藏追更。
+- 自动下载。
+- 下载完成后整理。
+- 定期扫描媒体库。
+- 定期检查下载任务。
+- 资源站配置更新。
+
+默认关闭所有自动化任务。
+
+## 7.9 BackupManager
+
+负责数据库和配置备份。
+
+要求：
+
+- 一键备份。
+- 一键恢复。
+- 备份文件校验。
+- 备份版本记录。
+- 恢复前自动生成当前数据备份。
 
 ---
 
-# 8. 资源站管理
+# 8. 资源站管理与插件机制
 
-## 8.1 资源站类型
+## 8.1 资源站来源
 
-| 类型 | 实现方式 |
-|---|---|
-| 官方 API | API Adapter |
-| RSS | RSS Adapter |
-| 开放网页 | HTML Adapter |
-| 用户自定义 | Config Adapter |
+支持三类资源站：
 
-优先级：
+1. 软件内置。
+2. 用户自定义。
+3. 在线配置更新。
 
-1. 官方 API。
-2. RSS。
-3. 明确允许访问的网页。
-4. 用户自定义配置。
+## 8.2 资源站适配器
 
-## 8.2 统一适配器
+每个资源站采用独立适配器。
+
+统一接口：
 
 ```rust
 #[async_trait]
 pub trait SourceAdapter: Send + Sync {
+    async fn test_connection(&self) -> Result<SourceHealth>;
+
     async fn search(
         &self,
-        keyword: &str,
-    ) -> Result<Vec<ResourceItem>, SourceError>;
+        query: &SearchQuery
+    ) -> Result<Vec<ResourceItem>>;
 
     async fn get_detail(
         &self,
-        resource_id: &str,
-    ) -> Result<ResourceDetail, SourceError>;
-
-    async fn check_availability(
-        &self,
-        resource_id: &str,
-    ) -> Result<AvailabilityResult, SourceError>;
+        resource_id: &str
+    ) -> Result<ResourceDetail>;
 }
 ```
 
-## 8.3 资源站状态
+具体能力根据资源站实际支持情况实现。
 
-```text
-UNKNOWN
-ONLINE
-SLOW
-UNAVAILABLE
-DISABLED
-ERROR
-```
+不要求所有资源站都具备相同能力。
 
-不能只通过 HTTP 200 判断资源站功能正常。
+## 8.3 资源站配置
+
+配置字段：
+
+| 字段 | 说明 |
+|---|---|
+| id | 唯一标识 |
+| name | 资源站名称 |
+| base_url | 资源站地址 |
+| enabled | 是否启用 |
+| priority | 优先级 |
+| adapter_type | 适配器类型 |
+| timeout | 超时时间 |
+| rate_limit | 请求频率限制 |
+| config | 站点专属配置 |
+| last_check | 最近检测时间 |
+| health_status | 健康状态 |
+
+## 8.4 搜索策略
+
+支持两种模式：
+
+### 全站搜索
+
+所有启用的资源站并行搜索。
+
+要求：
+
+- 单站独立超时。
+- 单站失败不影响其他站。
+- 支持取消搜索。
+- 统一汇总结果。
+- 去重。
+- 记录各站搜索耗时。
+
+### 单站搜索
+
+用户指定某个资源站单独搜索。
+
+适用于：
+
+- 某站资源较丰富。
+- 测试资源站。
+- 排查搜索结果差异。
+
+## 8.5 插件扩展
+
+采用两阶段实现：
+
+第一阶段：
+
+- 内置配置型适配器。
+- 用户可导入配置。
+- 在线更新资源站配置。
+
+第二阶段：
+
+- 独立资源站插件包。
+- 插件版本管理。
+- 插件启用和禁用。
+- 插件兼容性检测。
+- 插件权限和安全检查。
+
+插件不能拥有无限制的系统权限。
+
+优先采用声明式配置和受限适配器。需要执行代码的插件必须经过明确的信任和安全机制。
+
+## 8.6 在线配置更新
+
+在线配置更新必须支持：
+
+- 版本号。
+- 更新时间。
+- 配置签名或可信校验。
+- SHA256 校验。
+- 更新失败回滚。
+- 用户自定义配置不被覆盖。
+
+不允许在线配置静默覆盖用户自定义数据。
 
 ---
 
-# 9. 搜索与资源解析引擎
+# 9. 搜索、解析与资源匹配
 
-## 9.1 搜索流程
+## 9.1 统一搜索入口
 
-```mermaid
-flowchart TD
-    A[输入关键词] --> B[搜索服务]
-    B --> C[读取资源站]
-    C --> D[并发搜索]
-    D --> E[数据标准化]
-    E --> F[结果去重]
-    F --> G[排序]
-    G --> H[展示结果]
-```
+搜索框支持：
 
-## 9.2 统一资源模型
+- 动漫名称。
+- 别名。
+- 日文名称。
+- 罗马音。
+- 简称。
 
-所有来源必须转换为统一数据结构：
+搜索结果按照资源站分组并统一汇总。
 
-```rust
-pub struct ResourceItem {
-    pub id: String,
-    pub source_id: String,
-    pub title: String,
-    pub detail_url: Option<String>,
-    pub download_options: Vec<DownloadSource>,
-    pub file_size: Option<u64>,
-    pub resolution: Option<String>,
-    pub release_group: Option<String>,
-    pub publish_time: Option<String>,
-}
-```
+## 9.2 资源筛选
 
-## 9.3 下载来源类型
+首版必须支持以下筛选条件：
 
-```rust
-pub enum DownloadSource {
-    Magnet {
-        uri: String,
-    },
-    TorrentFile {
-        file_path: String,
-    },
-    TorrentUrl {
-        url: String,
-    },
-    HttpUrl {
-        url: String,
-    },
-    HttpsUrl {
-        url: String,
-    },
-}
-```
+| 筛选项 | 示例 |
+|---|---|
+| 分辨率 | 480P / 720P / 1080P / 4K |
+| 字幕 | 简体中文 / 繁体中文 / 内嵌 / 外挂 |
+| 文件大小 | 自定义范围 |
+| 视频编码 | H.264 / H.265 / AV1 |
 
-设计要求：
+资源信息无法确认时应标记为未知，不能将推测结果当成确定值。
 
-- 一个资源可以有多个下载来源。
-- 一个资源可以同时包含磁力和种子文件。
-- 普通链接与 BT 来源分开识别。
-- 记录下载来源所属资源站。
-- 不同来源不能错误合并。
+## 9.3 资源去重
 
-## 9.4 资源有效性检测
+去重优先级：
 
-状态：
+1. BT Info Hash。
+2. 规范化下载链接。
+3. 来源资源 ID。
+4. 规范化标题 + 大小 + 发布信息。
 
-```text
-UNKNOWN
-PAGE_REACHABLE
-DETAIL_AVAILABLE
-DOWNLOAD_INFO_AVAILABLE
-BT_METADATA_AVAILABLE
-CLIENT_TASK_CREATED
-TRANSFERRING
-UNAVAILABLE
-ERROR
-```
+不能仅凭标题相同就直接认定资源相同。
 
-检测成功必须以实际结果为准。
+同一个资源来自不同资源站时，可以合并展示来源，但保留各站原始记录。
 
-不能把网页可访问等同于下载成功。
+## 9.4 资源状态
+
+建议使用：
+
+- 待解析。
+- 解析成功。
+- 解析部分成功。
+- 信息不完整。
+- 链接失效。
+- 匹配待确认。
+- 已匹配。
+- 已提交下载。
+
+## 9.5 资源可用性检测
+
+必须区分以下状态：
+
+| 检测阶段 | 能证明什么 |
+|---|---|
+| 网页可访问 | 页面能够打开 |
+| 详情存在 | 资源详情页存在 |
+| 下载信息可取 | 能提取下载信息 |
+| BT 元数据获取 | BT 元数据能够读取 |
+| 客户端创建任务 | 下载器接受任务 |
+| 实际传输 | 已产生实际下载数据 |
+
+不能将网页可访问误报为资源一定可以下载。
+
+资源站检测必须遵守站点公开访问规则，不绕过登录、验证码、付费权限或访问限制。
 
 ---
 
-# 10. 统一下载管理系统
+# 10. 下载器统一管理
 
-## 10.1 设计目标
+## 10.1 下载器优先级
 
-统一管理所有下载器。
+| 优先级 | 下载器 | 状态 |
+|---|---|---|
+| P0 | qBittorrent | 首版核心 |
+| P1 | aria2 | 首版核心 |
+| P2 | 迅雷 | 条件性接入 |
+| P3 | 网盘 | 最后阶段 |
 
-上层业务不需要关心任务具体由 qBittorrent 还是 aria2 执行。
+## 10.2 统一下载入口
 
-下载器只是执行任务的引擎。
+支持四类输入：
 
-## 10.2 下载器接口
+1. Magnet URI。
+2. `.torrent` 文件。
+3. BT 下载链接。
+4. HTTP/HTTPS 普通下载链接。
+
+统一入口不要求用户理解底层下载器差异。
+
+## 10.3 下载器适配器
 
 ```rust
 #[async_trait]
 pub trait DownloadAdapter: Send + Sync {
-    async fn test_connection(
-        &self,
-    ) -> Result<ConnectionStatus, DownloadError>;
+    async fn test_connection(&self) -> Result<AdapterStatus>;
 
     async fn add_task(
         &self,
-        request: DownloadRequest,
-    ) -> Result<ExternalTask, DownloadError>;
-
-    async fn get_task(
-        &self,
-        task_id: &str,
-    ) -> Result<DownloadTaskStatus, DownloadError>;
-
-    async fn list_tasks(
-        &self,
-    ) -> Result<Vec<DownloadTaskStatus>, DownloadError>;
+        request: DownloadRequest
+    ) -> Result<RemoteTaskId>;
 
     async fn pause_task(
         &self,
-        task_id: &str,
-    ) -> Result<(), DownloadError>;
+        task_id: &str
+    ) -> Result<()>;
 
     async fn resume_task(
         &self,
-        task_id: &str,
-    ) -> Result<(), DownloadError>;
+        task_id: &str
+    ) -> Result<()>;
 
     async fn remove_task(
         &self,
         task_id: &str,
-        delete_files: bool,
-    ) -> Result<(), DownloadError>;
+        delete_files: bool
+    ) -> Result<()>;
+
+    async fn get_task_status(
+        &self,
+        task_id: &str
+    ) -> Result<DownloadStatus>;
+
+    async fn list_tasks(&self) -> Result<Vec<DownloadStatus>>;
 }
 ```
 
-实际实现中，不支持的操作应返回明确的 Unsupported 错误。
+实际实现必须根据对应下载器 API 的真实能力调整。
 
-## 10.3 统一下载请求
+对于某个下载器不支持的操作，应返回明确的能力不支持状态，而不是伪装成功。
 
-```rust
-pub struct DownloadRequest {
-    pub source: DownloadSource,
-    pub download_type: DownloadType,
-    pub save_path: String,
-    pub file_name: Option<String>,
-    pub downloader_id: String,
-    pub category: Option<String>,
-}
-```
+## 10.4 下载器能力检测
 
-## 10.4 下载类型
+每个下载器必须提供能力信息：
 
-```text
-MAGNET
-TORRENT_FILE
-TORRENT_URL
-HTTP
-HTTPS
-```
+- 是否支持磁力。
+- 是否支持 BT 文件。
+- 是否支持 BT URL。
+- 是否支持 HTTP/HTTPS。
+- 是否支持暂停。
+- 是否支持恢复。
+- 是否支持删除任务。
+- 是否支持删除文件。
+- 是否支持做种控制。
+- 是否支持任务状态同步。
 
-## 10.5 下载器能力声明
+## 10.5 默认分配策略
 
-```rust
-pub struct DownloaderCapabilities {
-    pub supports_magnet: bool,
-    pub supports_torrent_file: bool,
-    pub supports_torrent_url: bool,
-    pub supports_http: bool,
-    pub supports_https: bool,
-    pub supports_pause: bool,
-    pub supports_resume: bool,
-    pub supports_remove: bool,
-    pub supports_speed_limit: bool,
-    pub supports_task_query: bool,
-}
-```
+| 输入类型 | 第一选择 | 备用选择 |
+|---|---|---|
+| Magnet | qBittorrent | aria2 |
+| Torrent 文件 | qBittorrent | aria2 |
+| BT URL | qBittorrent | aria2 |
+| HTTP/HTTPS | aria2 | qBittorrent |
 
-前端根据能力显示操作。
+必须先检查下载器连接状态和能力。
 
-## 10.6 下载器选择规则
+用户可以手动指定下载器。
 
-优先级可以按用户设置调整。
+备用下载器只是可选候选，不代表失败后自动重复提交。
 
-默认：
+## 10.6 多下载器并行
 
-```text
-MAGNET:
-1. qBittorrent
-2. aria2
+允许：
 
-TORRENT_FILE:
-1. qBittorrent
-2. aria2
+- qBittorrent 同时执行多个任务。
+- aria2 同时执行多个任务。
+- 不同下载器同时工作。
+- 分别设置并发数量。
+- 分别设置下载目录。
+- 分别设置连接参数。
 
-TORRENT_URL:
-1. qBittorrent
-2. aria2
+同一个下载任务默认只能绑定一个活动下载器。
 
-HTTP / HTTPS:
-1. aria2
-2. qBittorrent
-```
+如果需要切换下载器，必须先确认原任务状态和文件状态，避免重复下载或文件冲突。
 
-如果默认下载器不可用：
+## 10.7 qBittorrent
 
-- 显示连接错误。
-- 允许用户选择其他下载器。
-- 不自动将任务判定为资源失效。
-- 是否自动切换由用户设置决定。
+通过 qBittorrent Web API 接入。
 
-## 10.7 统一任务状态
+功能：
+
+- 连接测试。
+- 创建任务。
+- 查询任务。
+- 暂停和恢复。
+- 删除任务。
+- 做种控制。
+- 获取速度。
+- 获取进度。
+- 获取保存路径。
+
+优先采用官方公开 API。
+
+不得将用户名、密码或 API 凭据直接保存到前端状态或普通日志中。
+
+## 10.8 aria2
+
+通过 aria2 JSON-RPC 接入。
+
+功能：
+
+- 添加下载任务。
+- 添加磁力任务。
+- 添加 BT 任务。
+- 添加 HTTP/HTTPS 任务。
+- 查询任务状态。
+- 暂停和恢复。
+- 删除任务。
+- 获取下载速度。
+- 获取文件信息。
+
+必须处理 aria2 RPC 连接异常和任务状态同步。
+
+## 10.9 迅雷
+
+迅雷不影响首版交付。
+
+只有满足以下条件才进入开发：
+
+1. 存在官方 API / SDK，或成熟稳定且合法公开的集成方式。
+2. 不依赖不稳定的私有逆向接口。
+3. 不要求绕过安全验证。
+4. 能稳定创建和管理任务。
+5. 能获取任务状态。
+6. 能维护长期兼容性。
+
+如果无法满足，保留下载器适配接口，状态标记为 DEFERRED。
+
+---
+
+# 11. 下载任务与做种策略
+
+## 11.1 统一任务状态
+
+建议统一为：
 
 ```text
 PENDING
+   ↓
 QUEUED
-METADATA_DOWNLOADING
+   ↓
+SUBMITTING
+   ↓
 DOWNLOADING
-PAUSED
+   ↓
 COMPLETED
-ERROR
-CANCE
+```
+
+异常状态：
+
+```text
+FAILED
+PAUSED
+CANCELED
+UNKNOWN
+NEEDS_RECONCILIATION
+```
+
+BT 任务可扩展：
+
+```text
+SEEDING
+```
+
+## 11.2 任务信息
+
+每个下载任务至少记录：
+
+- task_id。
+- resource_id。
+- downloader_type。
+- remote_task_id。
+- download_type。
+- download_url_hash。
+- save_path。
+- status。
+- progress。
+- download_speed。
+- uploaded_bytes。
+- downloaded_bytes。
+- created_at。
+- started_at。
+- completed_at。
+- error_message。
+
+敏感下载链接不得在普通日志中完整输出。
+
+## 11.3 防止重复提交
+
+单任务使用唯一业务标识。
+
+创建下载任务前：
+
+1. 检查是否已有相同活动任务。
+2. 检查 BT Info Hash。
+3. 检查相同来源资源。
+4. 检查任务是否已经完成。
+5. 确认没有未完成的提交操作。
+
+默认不自动重复提交。
+
+如果提交过程发生异常，先查询下载器是否已经创建任务，再决定是否重试。
+
+## 11.4 做种策略
+
+做种由 AnimeFlow 统一管理。
+
+默认策略：
+
+**下载完成后自动停止做种。**
+
+策略配置：
+
+- 默认不做种。
+- 允许指定资源继续做种。
+- 允许设置最大做种时间。
+- 允许设置分享率阈值。
+- 允许设置特定任务的例外规则。
+
+如果下载器不支持某种策略，必须明确提示。
+
+做种策略不能违反用户配置和相关内容的授权要求。
+
+## 11.5 下载失败处理
+
+| 场景 | 默认策略 |
+|---|---|
+| 下载器连接失败 | 标记异常并提示 |
+| 下载任务失败 | 保留任务记录 |
+| BT 无法获取元数据 | 标记资源异常 |
+| 下载链接失效 | 标记失效 |
+| 下载器意外退出 | 恢复后同步任务 |
+| 长时间无速度 | 标记疑似停滞 |
+| 下载失败 | 不自动切换下载器 |
+| 重复任务 | 阻止重复提交 |
+
+所有失败任务允许用户手动重新执行。
+
+---
+
+# 12. 文件管理与媒体库
+
+## 12.1 目录规划
+
+下载目录和媒体库目录完全由用户自定义。
+
+提供以下默认目录模板：
+
+```text
+AnimeFlow/
+│
+├── Downloads/
+│   ├── BT/
+│   ├── Direct/
+│   └── Temp/
+│
+├── Library/
+│   ├── 动漫名称/
+│   │   ├── Season 01/
+│   │   └── Season 02/
+│
+├── Backups/
+│
+└── Logs/
+```
+
+用户可以分别设置：
+
+- BT 下载目录。
+- 普通下载目录。
+- 临时目录。
+- 媒体库目录。
+- 备份目录。
+- 日志目录。
+
+目录变更前必须检测目标目录是否存在、是否可写以及是否存在空间不足问题。
+
+## 12.2 文件识别
+
+支持识别：
+
+- 动漫名称。
+- 名称别名。
+- 季数。
+- 集数。
+- 分辨率。
+- 视频编码。
+- 字幕文件。
+- 文件大小。
+- 文件格式。
+- 发布组信息。
+
+识别结果需要记录置信度。
+
+不确定的文件进入待确认列表。
+
+## 12.3 文件识别规则
+
+示例：
+
+```text
+Anime.Name.S01E01.1080p.WEB-DL.H265.mkv
+```
+
+解析为：
+
+```json
+{
+  "title": "Anime Name",
+  "season": 1,
+  "episode": 1,
+  "resolution": "1080p",
+  "source": "WEB-DL",
+  "video_codec": "H265",
+  "extension": "mkv"
+}
+```
+
+以上仅为解析示例，实际识别必须支持不同命名习惯。
+
+## 12.4 字幕关联
+
+支持：
+
+- 同名字幕自动关联。
+- `.ass`。
+- `.ssa`。
+- `.srt`。
+- `.vtt`。
+- 简体中文。
+- 繁体中文。
+- 其他语言（可识别时）。
+
+无法可靠判断字幕语言时，标记为未知。
+
+## 12.5 重复文件检测
+
+检测方式：
+
+1. 文件路径。
+2. 文件名。
+3. 文件大小。
+4. 文件哈希（按需计算）。
+5. 视频时长（后续可扩展）。
+
+大文件哈希计算应采用后台任务，不得阻塞主界面。
+
+重复文件只提供提示，不自动删除。
+
+## 12.6 自动整理
+
+支持两种方式：
+
+### 保留原始名称
+
+下载完成后不修改名称，只移动到用户指定目录。
+
+### 规则化整理
+
+例如：
+
+```text
+动漫名称/
+└── Season 01/
+    ├── 动漫名称 - S01E01.mkv
+    ├── 动漫名称 - S01E02.mkv
+    └── 动漫名称 - S01E03.mkv
+```
+
+整理规则需要允许用户配置。
+
+## 12.7 文件操作安全
+
+所有批量文件操作必须遵循：
+
+1. 先扫描。
+2. 生成操作预览。
+3. 展示源路径和目标路径。
+4. 检查目标文件是否存在。
+5. 检查磁盘空间。
+6. 用户确认。
+7. 执行操作。
+8. 记录操作日志。
+9. 提供撤销能力。
+
+删除任务和删除文件必须是两个独立操作。
+
+移动、重命名优先使用可恢复的文件操作记录。跨磁盘移动不能简单视为原子操作，必须考虑复制、校验和源文件保留策略。
+
+撤销功能需要明确支持范围：对于尚未被后续操作覆盖的移动和重命名，可以执行反向操作；对于已经删除或被外部程序修改的文件，应提示无法完整撤销。
+
+## 12.8 媒体库扫描
+
+支持：
+
+- 单目录扫描。
+- 多目录扫描。
+- 定期扫描。
+- 增量扫描。
+- 全量扫描。
+- 手动重新扫描。
+
+扫描完成后建立媒体文件索引。
+
+默认只扫描和记录，不自动修改文件。
+
+---
+
+# 13. 自动化与定时任务
+
+## 13.1 自动化规则
+
+支持以下规则：
+
+- 收藏动漫自动搜索。
+- 定时检查新资源。
+- 资源满足条件后自动下载。
+- 下载完成后自动整理。
+- 定期扫描媒体库。
+- 定期检查下载任务。
+- 定期检查资源站配置更新。
+
+## 13.2 默认策略
+
+所有自动化任务默认关闭。
+
+用户启用后才执行。
+
+## 13.3 自动下载白名单
+
+自动下载必须支持白名单和过滤规则。
+
+例如：
+
+```text
+动漫名称：示例动漫
+允许分辨率：1080P
+字幕：简体中文
+编码：H265
+文件大小：0.5GB - 5GB
+允许资源站：用户指定站点
+自动下载：开启
+```
+
+实际规则必须允许用户自行组合。
+
+## 13.4 自动化置信度
+
+资源匹配需要设置置信度。
+
+建议：
+
+- 高置信度：满足全部明确规则时允许进入自动处理。
+- 中置信度：进入人工确认。
+- 低置信度：不自动下载。
+
+具体阈值应通过测试样本确定，不应将未经验证的固定分数作为绝对标准。
+
+## 13.5 定时任务
+
+支持：
+
+- 每天。
+- 每周。
+- 指定时间。
+- 指定间隔。
+- 开机后执行。
+- 软件运行期间执行。
+
+首版以软件运行期间的定时调度为主。
+
+如果软件完全退出，普通应用内定时任务不应承诺继续执行。未来如需退出后仍能调度，应单独设计 Windows 后台服务或计划任务集成。
+
+---
+
+# 14. 网盘扩展规划
+
+网盘是最后阶段，不影响首版交付。
+
+目标平台：
+
+1. 百度网盘。
+2. 夸克网盘。
+3. 阿里云盘。
+4. 天翼云盘。
+
+## 14.1 网盘接入原则
+
+优先使用：
+
+- 官方 API。
+- 官方 SDK。
+- 合法授权的公开接口。
+
+不通过逆向接口绕过身份认证、验证码、访问限制或付费权限。
+
+## 14.2 网盘适配器
+
+```rust
+#[async_trait]
+pub trait CloudDriveAdapter: Send + Sync {
+    async fn test_connection(&self) -> Result<CloudStatus>;
+
+    async fn list_files(
+        &self,
+        path: &str
+    ) -> Result<Vec<CloudFile>>;
+
+    async fn upload_file(
+        &self,
+        file_path: &str
+    ) -> Result<CloudTask>;
+
+    async fn get_task_status(
+        &self,
+        task_id: &str
+    ) -> Result<CloudTaskStatus>;
+}
+```
+
+根据各平台真实 API 能力实现。
+
+不能假设所有网盘都支持磁力离线下载。
+
+## 14.3 接入前评估
+
+每个平台独立评估：
+
+- API 是否开放。
+- 个人账户是否允许使用。
+- 是否有官方授权方式。
+- 文件上传和下载能力。
+- 离线任务能力。
+- API 限制。
+- 维护成本。
+
+只有实际验证可行后才能承诺功能。
+
+---
+
+# 15. 数据库设计
+
+数据库使用 SQLite。
+
+建议数据库文件：
+
+```text
+%APPDATA%/AnimeFlow/data/animeflow.db
+```
+
+实际路径通过应用目录管理接口获取，不允许硬编码依赖当前工作目录。
+
+## 15.1 核心数据表
+
+### sources
+
+资源站信息。
+
+| 字段 | 类型 | 说明 |
+|---|---|---|
+| id | TEXT | 主键 |
+| name | TEXT | 名称 |
+| base_url | TEXT | 站点地址 |
+| adapter_type | TEXT | 适配器类型 |
+| enabled | INTEGER | 是否启用 |
+| priority | INTEGER | 优先级 |
+| config_json | TEXT | 配置 |
+| health_status | TEXT | 健康状态 |
+| created_at | TEXT | 创建时间 |
+| updated_at | TEXT | 更新时间 |
+
+### anime_entries
+
+动漫名称和别名库。
+
+| 字段 | 类型 | 说明 |
+|---|---|---|
+| id | TEXT | 主键 |
+| canonical_name | TEXT | 标准名称 |
+| media_type | TEXT | 资源类型 |
+| year | INTEGER | 年份，可空 |
+| created_at | TEXT | 创建时间 |
+
+### anime_aliases
+
+动漫别名。
+
+| 字段 | 类型 | 说明 |
+|---|---|---|
+| id | TEXT | 主键 |
+| anime_id | TEXT | 动漫 ID |
+| alias | TEXT | 别名 |
+| language | TEXT | 语言 |
+| normalized_alias | TEXT | 标准化别名 |
+
+### resources
+
+资源信息。
+
+| 字段 | 类型 | 说明 |
+|---|---|---|
+| id | TEXT | 主键 |
+| source_id | TEXT | 资源站 |
+| source_resource_id | TEXT | 资源站资源 ID |
+| title | TEXT | 原始标题 |
+| normalized_title | TEXT | 标准化标题 |
+| anime_id | TEXT | 匹配动漫 |
+| info_hash | TEXT | BT Hash |
+| download_type | TEXT | 下载类型 |
+| download_url | TEXT | 下载信息 |
+| file_size | INTEGER | 文件大小 |
+| resolution | TEXT | 分辨率 |
+| subtitle | TEXT | 字幕 |
+| video_codec | TEXT | 编码 |
+| season | INTEGER | 季数 |
+| episode | TEXT | 集数 |
+| match_status | TEXT | 匹配状态 |
+| created_at | TEXT | 创建时间 |
+
+### favorites
+
+收藏信息。
+
+| 字段 | 类型 | 说明 |
+|---|---|---|
+| id | TEXT | 主键 |
+| anime_id | TEXT | 动漫 ID |
+| enabled | INTEGER | 是否启用 |
+| auto_search | INTEGER | 自动搜索 |
+| auto_download | INTEGER | 自动下载 |
+| rule_json | TEXT | 自动化规则 |
+
+### download_tasks
+
+下载任务。
+
+| 字段 | 类型 | 说明 |
+|---|---|---|
+| id | TEXT | 主键 |
+| resource_id | TEXT | 资源 ID |
+| downloader_type | TEXT | 下载器 |
+| remote_task_id | TEXT | 远程任务 ID |
+| download_type | TEXT | 下载类型 |
+| status | TEXT | 状态 |
+| progress | REAL | 进度 |
+| save_path | TEXT | 保存路径 |
+| downloaded_bytes | INTEGER | 已下载 |
+| uploaded_bytes | INTEGER | 已上传 |
+| error_message | TEXT | 错误信息 |
+| created_at | TEXT | 创建时间 |
+| updated_at | TEXT | 更新时间 |
+
+### downloaders
+
+下载器配置。
+
+| 字段 | 类型 | 说明 |
+|---|---|---|
+| id | TEXT | 主键 |
+| name | TEXT | 名称 |
+| type | TEXT | 类型 |
+| enabled | INTEGER | 是否启用 |
+| endpoint | TEXT | API 地址 |
+| config_json | TEXT | 非敏感配置 |
+| capability_json | TEXT | 能力信息 |
+
+密码和令牌不得明文保存在普通配置字段中。
+
+### media_roots
+
+媒体库根目录。
+
+| 字段 | 类型 | 说明 |
+|---|---|---|
+| id | TEXT | 主键 |
+| path | TEXT | 路径 |
+| name | TEXT | 名称 |
+| enabled | INTEGER | 是否启用 |
+| last_scanned_at | TEXT | 扫描时间 |
+
+### media_files
+
+媒体文件。
+
+| 字段 | 类型 | 说明 |
+|---|---|---|
+| id | TEXT | 主键 |
+| root_id | TEXT | 根目录 |
+| path | TEXT | 文件路径 |
+| filename | TEXT | 文件名 |
+| file_size | INTEGER | 文件大小 |
+| anime_id | TEXT | 动漫 ID |
+| season | INTEGER | 季数 |
+| episode | TEXT | 集数 |
+| resolution | TEXT | 分辨率 |
+| video_codec | TEXT | 编码 |
+| subtitle_info | TEXT | 字幕信息 |
+| hash | TEXT | 文件哈希 |
+| identify_status | TEXT | 识别状态 |
+
+### automation_rules
+
+自动化规则。
+
+| 字段 | 类型 | 说明 |
+|---|---|---|
+| id | TEXT | 主键 |
+| name | TEXT | 规则名称 |
+| enabled | INTEGER | 是否启用 |
+| trigger_type | TEXT | 触发类型 |
+| rule_json | TEXT | 规则内容 |
+| created_at | TEXT | 创建时间 |
+
+### scheduled_jobs
+
+定时任务。
+
+| 字段 | 类型 | 说明 |
+|---|---|---|
+| id | TEXT | 主键 |
+| name | TEXT | 任务名称 |
+| cron_expression | TEXT | 执行规则 |
+| enabled | INTEGER | 是否启用 |
+| last_run_at | TEXT | 最近执行 |
+| next_run_at | TEXT | 下次执行 |
+
+### operation_history
+
+文件操作历史。
+
+| 字段 | 类型 | 说明 |
+|---|---|---|
+| id | TEXT | 主键 |
+| operation_type | TEXT | 操作类型 |
+| source_path | TEXT | 原始路径 |
+| target_path | TEXT | 目标路径 |
+| status | TEXT | 操作状态 |
+| undo_available | INTEGER | 是否可撤销 |
+| created_at | TEXT | 创建时间 |
+
+### app_settings
+
+应用设置。
+
+| 字段 | 类型 | 说明 |
+|---|---|---|
+| key | TEXT | 设置键 |
+| value_json | TEXT | 设置内容 |
+| updated_at | TEXT | 更新时间 |
+
+## 15.2 数据库设计要求
+
+- 所有主键采用稳定唯一 ID。
+- 关键字段建立索引。
+- BT Info Hash 建立索引。
+- 下载任务建立状态索引。
+- 资源站和资源建立关联。
+- 使用数据库迁移管理结构变化。
+- 重要操作使用事务。
+- 不将下载器临时状态当作唯一数据源。
+- 定期从下载器同步真实任务状态。
+- 对失联任务使用 NEEDS_RECONCILIATION 状态。
+
+## 15.3 重要数据设计补充
+
+实际实现时还应增加：
+
+- `search_sessions`：搜索会话。
+- `search_results`：搜索结果来源记录。
+- `resource_files`：BT 资源中的文件信息。
+- `download_task_events`：任务状态变化记录。
+- `scan_sessions`：媒体库扫描会话。
+- `file_operations`：文件操作明细。
+- `backup_records`：备份记录。
+- `plugin_registry`：插件注册信息。
+- `cloud_accounts`：后续网盘账户元数据。
+
+下载链接应考虑凭据、签名和时效性，数据库中不应长期无条件保存失效或敏感 URL。必要时保存链接的加密形式或只保存可重新获取的引用信息。
+
+## 15.4 数据库关系
+
+```text
+anime_entries
+   ├── anime_aliases
+   ├── resources
+   ├── favorites
+   └── media_files
+
+sources
+   └── resources
+
+resources
+   └── download_tasks
+
+downloaders
+   └── download_tasks
+
+media_roots
+   └── media_files
+
+automation_rules
+   └── scheduled_jobs
+```
+
+---
+
+# 16. 前端 UI/UX 设计规范
+
+## 16.1 设计定位
+
+**Modern Editorial + Soft Glass + Anime Media Library**
+
+设计关键词：
+
+- 苹果式精致感。
+- 现代 Web 产品风格。
+- 轻量毛玻璃。
+- 高质量卡片。
+- 清晰的信息层级。
+- 克制的动效。
+- 真实动漫封面作为视觉主体。
+
+参考设计原则：
+
+https://github.com/heydamir/unslop
+
+unslop 是 UI 设计审查 Skill，而不是现成 UI 组件库。项目应借鉴其设计审查原则，不直接复制其主题或布局。
+
+## 16.2 主题
+
+默认深色主题。
+
+同时提供浅色主题。
+
+深色风格：
+
+- 深石墨背景。
+- 微冷色调。
+- 半透明表面。
+- 细边框。
+- 低对比度分割线。
+- 冷青蓝强调色。
+
+辅助色仅用于有明确含义的状态：
+
+- 绿色：成功。
+- 橙色：等待或提醒。
+- 红色：失败或危险。
+- 蓝色：进行中。
+
+避免大面积彩色渐变和发光。
+
+## 16.3 毛玻璃规则
+
+毛玻璃主要用于：
+
+- 侧边栏。
+- 顶部工具栏。
+- 浮层。
+- 弹窗。
+- 少数重点卡片。
+
+不允许所有卡片都使用强模糊效果。
+
+## 16.4 视觉组件
+
+统一封装：
+
+- AppSidebar。
+- AppHeader。
+- GlassPanel。
+- StatCard。
+- AnimeCard。
+- ResourceCard。
+- DownloadTaskCard。
+- SearchInput。
+- FilterBar。
+- StatusBadge。
+- ProgressBar。
+- ModalDialog。
+- EmptyState。
+- ToastNotification。
+- ConfirmDialog。
+- TaskProgressPanel。
+- FileOperationPreview。
+
+## 16.5 工作台
+
+建议展示：
+
+- 当前下载任务。
+- 今日下载量。
+- 媒体库文件数量。
+- 资源站运行状态。
+- 最近添加资源。
+- 最近完成任务。
+- 异常任务提醒。
+
+数据卡片必须有实际用途，不为了视觉效果堆砌无意义数字。
+
+## 16.6 资源发现页面
+
+主要区域：
+
+1. 搜索栏。
+2. 资源站选择。
+3. 筛选条件。
+4. 搜索结果。
+5. 资源详情侧栏。
+
+资源卡片至少显示：
+
+- 资源名称。
+- 来源站点。
+- 分辨率。
+- 字幕。
+- 编码。
+- 文件大小。
+- 解析状态。
+- 下载入口。
+
+## 16.7 下载管理页面
+
+采用清晰的任务分类：
+
+- 全部。
+- 下载中。
+- 等待中。
+- 已完成。
+- 已暂停。
+- 异常。
+
+任务列表展示：
+
+- 任务名称。
+- 下载器。
+- 进度。
+- 下载速度。
+- 文件大小。
+- 状态。
+- 操作按钮。
+
+## 16.8 媒体库页面
+
+采用封面卡片与列表双视图。
+
+支持：
+
+- 封面。
+- 动漫名称。
+- 文件数量。
+- 目录。
+- 集数。
+- 识别状态。
+- 重复文件提醒。
+
+封面缺失时使用简洁占位，不使用随机装饰图片。
+
+## 16.9 动效规范
+
+主要动效时长：
+
+- 普通交互：150–200ms。
+- 弹窗：180–250ms。
+- 页面切换：180–250ms。
+
+允许：
+
+- 轻微淡入。
+- 轻微位移。
+- 边框和背景变化。
+- 按钮按压反馈。
+- 进度平滑变化。
+- 列表轻微 stagger。
+
+禁止：
+
+- 无意义持续 pulse。
+- 无意义呼吸灯。
+- 过度悬浮动画。
+- 大量 parallax。
+- 滥用 glow。
+- 全局 transition-all。
+
+优先使用 transform 和 opacity。
+
+## 16.10 性能要求
+
+- 封面图片懒加载。
+- 列表虚拟滚动。
+- 图片缩略图缓存。
+- 页面隐藏时暂停非必要动画。
+- 遵循 prefers-reduced-motion。
+- 大型文件扫描不得阻塞 UI。
+- 下载进度采用合理频率更新，避免高频渲染。
+
+## 16.11 UI 设计审查
+
+每个页面完成后执行：
+
+1. 检查信息层级。
+2. 检查间距。
+3. 检查颜色。
+4. 检查图标。
+5. 检查字体。
+6. 检查布局。
+7. 检查组件细节。
+8. 检查视觉焦点。
+9. 检查动效。
+10. 检查空状态、异常状态和加载状态。
+
+unslop 项目：
+
+https://github.com/heydamir/unslop
+
+如直接复制或改编其 CC BY 4.0 许可内容，应保留相应署名和项目链接。
+
+---
+
+# 17. 前后端通信与接口设计
+
+## 17.1 通信原则
+
+Vue 通过 Tauri Commands 调用 Rust。
+
+Rust 通过 Tauri Events 向前端推送任务状态。
+
+不允许前端直接连接 SQLite。
+
+## 17.2 Command 命名
+
+统一采用：
+
+```text
+source_list
+source_add
+source_update
+source_delete
+source_test
+
+search_start
+search_cancel
+search_get_result
+
+resource_get_detail
+resource_match
+resource_confirm_match
+
+download_add
+download_pause
+download_resume
+download_remove
+download_list
+
+downloader_test
+downloader_list
+
+library_scan
+library_scan_cancel
+library_get_files
+
+file_operation_preview
+file_operation_execute
+file_operation_undo
+
+automation_rule_list
+automation_rule_update
+automation_job_run
+
+backup_create
+backup_restore
+backup_list
+
+app_settings_get
+app_settings_update
+```
+
+## 17.3 Event 命名
+
+```text
+search:progress
+search:completed
+search:failed
+
+download:created
+download:progress
+download:completed
+download:failed
+download:status_changed
+
+library:scan_progress
+library:scan_completed
+library:scan_failed
+
+file_operation:progress
+file_operation:completed
+
+automation:started
+automation:completed
+automation:failed
+
+system:notification
+system:shutdown_warning
+```
+
+## 17.4 事件结构
+
+统一结构：
+
+```json
+{
+  "event_id": "unique-id",
+  "task_id": "task-id",
+  "event_type": "download:progress",
+  "timestamp": "2026-01-01T10:00:00Z",
+  "data": {
+    "progress": 50
+  }
+}
+```
+
+事件不能代替数据库持久化。
+
+前端重新打开后，应重新查询任务快照，避免依赖历史事件。
+
+---
+
+# 18. 数据流程与业务流程
+
+## 18.1 全站搜索
+
+```text
+用户输入关键词
+      ↓
+Search Application
+      ↓
+获取已启用资源站
+      ↓
+并行调用 SourceAdapter
+      ↓
+各资源站返回结果
+      ↓
+ParserEngine 解析
+      ↓
+ResourceMatcher 匹配
+      ↓
+ResourceManager 去重
+      ↓
+保存数据库
+      ↓
+前端展示汇总结果
+```
+
+## 18.2 下载流程
+
+```text
+选择资源
+   ↓
+检查资源下载信息
+   ↓
+判断下载类型
+   ↓
+检查重复任务
+   ↓
+选择下载器
+   ↓
+检查下载器能力和连接
+   ↓
+创建下载任务
+   ↓
+调用下载器 API
+   ↓
+保存远程任务 ID
+   ↓
+同步下载状态
+   ↓
+下载完成
+   ↓
+执行下载完成策略
+```
+
+## 18.3 下载完成后整理
+
+```text
+下载完成
+   ↓
+检查自动整理规则
+   ↓
+扫描下载目录
+   ↓
+识别动漫与集数
+   ↓
+关联字幕
+   ↓
+生成目标路径
+   ↓
+生成文件操作预览
+   ↓
+确认或执行已授权的自动规则
+   ↓
+移动 / 重命名
+   ↓
+校验文件
+   ↓
+更新媒体库
+   ↓
+记录操作历史
+```
+
+## 18.4 媒体库扫描
+
+```text
+选择媒体目录
+   ↓
+检查目录权限
+   ↓
+创建扫描会话
+   ↓
+遍历文件
+   ↓
+过滤非媒体文件
+   ↓
+提取文件信息
+   ↓
+识别名称、季数、集数
+   ↓
+关联字幕
+   ↓
+重复文件检测
+   ↓
+保存媒体库索引
+   ↓
+展示待确认项目
+```
+
+---
+
+# 19. 安全、异常与恢复机制
+
+## 19.1 安全要求
+
+- 所有外部输入进行校验。
+- 不执行资源站返回的任意脚本。
+- 不绕过登录、验证码和访问权限。
+- 下载器凭据使用 Windows 凭据管理。
+- 敏感日志脱敏。
+- 防止路径穿越。
+- 防止覆盖已有文件。
+- 文件删除必须二次确认。
+- 插件执行权限受限。
+- 在线配置更新必须验证来源和完整性。
+
+## 19.2 下载任务恢复
+
+软件启动时：
+
+1. 读取数据库任务。
+2. 检查下载器连接。
+3. 查询远程任务。
+4. 匹配 remote_task_id。
+5. 更新状态。
+6. 对无法匹配的任务标记 NEEDS_RECONCILIATION。
+7. 交由用户确认处理。
+
+不允许仅根据数据库中的旧状态判断下载任务仍在运行。
+
+## 19.3 软件关闭逻辑
+
+用户关闭窗口时：
+
+```text
+用户点击关闭
+      ↓
+检查活动下载任务
+      ↓
+是否存在活动任务？
+   ├── 否：按用户设置退出或进入托盘
+   └── 是：显示提醒
+              ↓
+        进入系统托盘
+              ↓
+        后台继续同步任务
+```
+
+默认关闭窗口时进入系统托盘。
+
+如果仍有下载任务，必须提示用户。
+
+托盘菜单至少提供：
+
+- 打开主窗口。
+- 查看下载状态。
+- 暂停全部下载。
+- 恢复全部下载。
+- 退出程序。
+
+真正退出前再次检查任务。
+
+如果下载器由独立进程运行，即使 AnimeFlow 退出，也必须明确告知下载器是否仍会继续运行，不能误报任务已经停止。
+
+## 19.4 文件安全
+
+删除任务和删除文件严格分离。
+
+例如：
+
+- 删除任务：只删除 AnimeFlow 的任务记录或请求下载器删除任务。
+- 删除文件：单独执行文件删除。
+- 删除任务并删除文件：需要额外确认。
+
+## 19.5 异常状态
+
+统一异常类型：
+
+- NETWORK_ERROR。
+- SOURCE_UNAVAILABLE。
+- PARSE_ERROR。
+- RESOURCE_INVALID。
+- DOWNLOADER_UNAVAILABLE。
+- TASK_SUBMIT_FAILED。
+- TASK_SYNC_FAILED。
+- FILE_ACCESS_DENIED。
+- DISK_SPACE_INSUFFICIENT。
+- FILE_CONFLICT。
+- DATABASE_ERROR。
+- BACKUP_ERROR。
+- RESTORE_ERROR。
+
+错误信息需要对用户可读，同时保留技术日志。
+
+---
+
+# 20. 日志、备份与软件更新
+
+## 20.1 日志
+
+日志分级：
+
+- ERROR。
+- WARN。
+- INFO。
+- DEBUG。
+- TRACE。
+
+建议日志分类：
+
+```text
+logs/
+├── app.log
+├── search.log
+├── download.log
+├── library.log
+├── automation.log
+└── error.log
+```
+
+要求：
+
+- 日志按日期或大小轮转。
+- 默认不无限增长。
+- 敏感凭据必须脱敏。
+- 支持打开日志目录。
+- 支持导出诊断日志。
+
+## 20.2 一键备份
+
+备份范围：
+
+- SQLite 数据库。
+- 应用配置。
+- 资源站配置。
+- 下载器配置（不包含明文凭据）。
+- 自动化规则。
+- 别名库。
+- 用户界面设置。
+
+可选包含：
+
+- 用户自定义插件。
+- 用户导入的规则文件。
+
+默认不包含大型媒体文件和下载文件。
+
+## 20.3 备份格式
+
+建议：
+
+```text
+AnimeFlow_Backup_YYYYMMDD_HHmmss.zip
+├── manifest.json
+├── database/
+│   └── animeflow.db
+├── config/
+│   ├── settings.json
+│   └── sources.json
+├── plugins/
+└── metadata/
+```
+
+使用 SQLite 在线备份机制或正确处理 WAL 状态，不能在数据库仍有写入时直接随意复制主数据库文件。
+
+manifest 应记录：
+
+- 备份版本。
+- 软件版本。
+- 创建时间。
+- 数据库版本。
+- 文件清单。
+- SHA256。
+
+## 20.4 恢复流程
+
+```text
+选择备份文件
+      ↓
+校验文件格式
+      ↓
+校验 SHA256
+      ↓
+检查版本兼容性
+      ↓
+自动备份当前数据
+      ↓
+用户确认
+      ↓
+关闭数据库连接
+      ↓
+恢复数据库与配置
+      ↓
+执行必要迁移
+      ↓
+校验恢复结果
+      ↓
+重新启动应用
+```
+
+恢复失败时必须保留原始数据备份。
+
+## 20.5 软件更新
+
+第一阶段：
+
+- 检查版本。
+- 显示最新版本。
+- 显示更新日志。
+- 用户手动下载安装。
+
+第二阶段：
+
+- 自动下载。
+- SHA256 校验。
+- 签名验证。
+- 安装前确认。
+- 失败回滚。
+- 版本兼容检查。
+
+更新服务应使用可信发布渠道。
+
+---
+
+# 21. 国内镜像与依赖安装规范
+
+开发、构建和部署过程中，优先使用稳定、可信的国内镜像或代理。
+
+## 21.1 Node.js / pnpm
+
+优先考虑：
+
+- npmmirror：https://registry.npmmirror.com
+
+要求：
+
+- 锁定依赖版本。
+- 提交 pnpm-lock.yaml。
+- CI 使用冻结锁文件安装。
+- 镜像不可用时回退官方源。
+
+## 21.2 Rust
+
+优先使用可信的国内 Rust 镜像，例如：
+
+- rsproxy：https://rsproxy.cn
+
+涉及：
+
+- Rustup。
+- Cargo registry。
+- Cargo crates 下载。
+
+要求：
+
+- 锁定 Cargo.lock。
+- 不使用来源不明的预编译二进制。
+- 不关闭 TLS 校验。
+- 重要二进制验证 SHA256。
+
+## 21.3 GitHub Release
+
+优先通过可信国内镜像或代理下载依赖。
+
+要求：
+
+- 校验发布版本。
+- 校验文件哈希。
+- 优先使用官方发布文件。
+- 不因镜像不可用而下载未知来源的替代包。
+
+## 21.4 镜像策略
+
+统一原则：
+
+```text
+可信国内镜像
+      ↓
+镜像不可用
+      ↓
+官方源
+      ↓
+验证版本与完整性
+      ↓
+安装
+```
+
+不能通过关闭证书验证解决网络问题。
+
+---
+
+# 22. 项目目录结构
+
+建议采用模块化 Rust 后端与 Vue 前端结构。
+
+```text
+AnimeFlow/
+│
+├── src/
+│   ├── assets/
+│   ├── components/
+│   │   ├── common/
+│   │   ├── dashboard/
+│   │   ├── discovery/
+│   │   ├── downloads/
+│   │   └── library/
+│   │
+│   ├── layouts/
+│   ├── pages/
+│   │   ├── dashboard/
+│   │   ├── discovery/
+│   │   ├── favorites/
+│   │   ├── downloads/
+│   │   ├── library/
+│   │   ├── automation/
+│   │   ├── sources/
+│   │   └── settings/
+│   │
+│   ├── stores/
+│   ├── services/
+│   ├── composables/
+│   ├── router/
+│   ├── types/
+│   └── styles/
+│
+├── src-tauri/
+│   ├── src/
+│   │   ├── commands/
+│   │   ├── application/
+│   │   ├── domain/
+│   │   ├── infrastructure/
+│   │   │   ├── database/
+│   │   │   ├── filesystem/
+│   │   │   ├── http/
+│   │   │   ├── downloaders/
+│   │   │   ├── sources/
+│   │   │   └── plugins/
+│   │   ├── services/
+│   │   ├── scheduler/
+│   │   ├── events/
+│   │   ├── backup/
+│   │   └── main.rs
+│   │
+│   ├── migrations/
+│   ├── capabilities/
+│   ├── icons/
+│   └── tauri.conf.json
+│
+├── resources/
+│   ├── source-configs/
+│   ├── default-rules/
+│   └── templates/
+│
+├── docs/
+│   ├── architecture/
+│   ├── database/
+│   ├── api/
+│   ├── development/
+│   └── testing/
+│
+├── scripts/
+├── tests/
+├── package.json
+├── pnpm-lock.yaml
+├── Cargo.toml
+├── Cargo.lock
+└── README.md
+```
+
+实际目录允许在开发中根据模块依赖微调，但必须保持分层和职责清晰。
+
+---
+
+# 23. 开发阶段与实施计划
+
+## 阶段 0：项目准备
+
+目标：建立稳定开发环境。
+
+任务：
+
+- 初始化 Git。
+- 安装 Node.js。
+- 安装 pnpm。
+- 安装 Rust。
+- 安装 Tauri 2 依赖。
+- 初始化 Vue 3。
+- 初始化 TypeScript strict。
+- 配置 Tailwind CSS。
+- 配置 Reka UI。
+- 配置 Lucide。
+- 建立 Rust 项目结构。
+- 配置 SQLite。
+- 建立数据库迁移。
+- 配置日志。
+- 配置国内镜像策略。
+
+交付：
+
+- 可运行的 Tauri 桌面程序。
+- 基础项目结构。
+- 开发环境文档。
+
+## 阶段 1：基础框架与 UI
+
+目标：完成桌面应用基础体验。
+
+任务：
+
+- 主窗口。
+- 系统托盘。
+- 侧边栏。
+- 顶部导航。
+- 页面路由。
+- 深色和浅色主题。
+- 通用组件。
+- 设置页面。
+- 数据库初始化。
+
+交付：
+
+- 可运行的基础桌面工作台。
+- 完整 UI 框架。
+
+## 阶段 2：资源站与搜索
+
+目标：实现资源发现核心能力。
+
+任务：
+
+- SourceManager。
+- SourceAdapter。
+- 资源站配置。
+- 内置资源站。
+- 自定义资源站。
+- 单站搜索。
+- 多站并行搜索。
+- 搜索超时。
+- 解析引擎。
+- 结果去重。
+- 搜索历史。
+- 资源匹配。
+- 别名库。
+
+交付：
+
+- 可搜索多个资源站。
+- 可统一展示和筛选资源。
+
+## 阶段 3：下载器集成
+
+目标：实现下载核心能力。
+
+任务：
+
+- DownloadAdapter。
+- qBittorrent 接入。
+- aria2 接入。
+- 下载器连接检测。
+- Magnet 下载。
+- Torrent 文件下载。
+- BT URL 下载。
+- HTTP/HTTPS 下载。
+- 任务创建。
+- 任务暂停和恢复。
+- 任务删除。
+- 任务状态同步。
+- 失败处理。
+- 防重复提交。
+- 默认停止做种。
+
+交付：
+
+- 统一下载管理。
+- 多下载器并行工作。
+
+## 阶段 4：媒体库与文件管理
+
+目标：实现本地媒体资产管理。
+
+任务：
+
+- 自定义媒体目录。
+- 文件扫描。
+- 文件类型识别。
+- 动漫名称识别。
+- 季数和集数识别。
+- 分辨率识别。
+- 编码识别。
+- 字幕关联。
+- 重复文件检测。
+- 文件操作预览。
+- 文件重命名。
+- 文件移动。
+- 操作历史。
+- 撤销。
+
+交付：
+
+- 可扫描已有动漫目录。
+- 可识别和整理动漫文件。
+- 可管理下载完成的文件。
+
+## 阶段 5：自动化
+
+目标：实现规则驱动的自动化。
+
+任务：
+
+- 自动化规则引擎。
+- 收藏规则。
+- 定时搜索。
+- 自动匹配。
+- 自动下载白名单。
+- 下载完成自动整理。
+- 定时扫描。
+- 任务异常检测。
+
+交付：
+
+- 可配置的自动化工作流。
+- 默认关闭的定时任务。
+
+## 阶段 6：安全、备份与部署
+
+目标：实现正式交付能力。
+
+任务：
+
+- 一键备份。
+- 一键恢复。
+- 备份校验。
+- 日志管理。
+- 系统托盘完善。
+- 关闭窗口提醒。
+- 下载任务恢复。
+- 异常处理。
+- Windows 安装包。
+- 软件版本检测。
+- 安装与卸载测试。
+
+交付：
+
+- Windows 独立安装包。
+- 用户使用手册。
+- 数据备份恢复能力。
+
+## 阶段 7：扩展功能
+
+按优先级开展：
+
+1. 资源站插件包。
+2. 迅雷接入可行性评估。
+3. 自动更新下载与安装。
+4. 网盘适配器。
+5. 多影视类型支持。
+
+---
+
+# 24. 测试与验收标准
+
+## 24.1 基础环境
+
+- Windows 10 / 11 可以安装。
+- 首次启动自动初始化数据库。
+- 程序重启后配置保留。
+- 数据库升级正常。
+- 卸载和重新安装行为符合预期。
+
+## 24.2 资源站
+
+- 可以添加自定义资源站。
+- 可以启用和禁用资源站。
+- 可以测试连接。
+- 可以单站搜索。
+- 可以多站并行搜索。
+- 一个站点失败不影响其他站。
+- 搜索结果能够统一展示。
+- 重复资源能够合理合并。
+
+## 24.3 资源匹配
+
+- 能识别常见动漫名称。
+- 能使用别名匹配。
+- 能识别常见季数和集数格式。
+- 能识别分辨率。
+- 能识别字幕信息。
+- 能识别视频编码。
+- 无法识别时进入待确认状态。
+
+## 24.4 下载器
+
+- qBittorrent 连接正常。
+- aria2 连接正常。
+- 能添加磁力任务。
+- 能添加 BT 任务。
+- 能添加普通下载任务。
+- 能暂停和恢复。
+- 能删除任务。
+- 删除任务和删除文件严格分离。
+- 能同步远程任务状态。
+- 软件重启后能重新同步。
+- 默认不重复提交。
+- 默认不做种。
+
+## 24.5 媒体库
+
+- 支持多个目录。
+- 支持扫描已有文件。
+- 能识别名称、季数、集数。
+- 能识别分辨率和编码。
+- 能关联字幕。
+- 能检测重复文件。
+- 能预览文件整理操作。
+- 能执行重命名和移动。
+- 支持适用范围内的撤销。
+
+## 24.6 自动化
+
+- 自动化默认关闭。
+- 可以配置白名单。
+- 可以配置筛选规则。
+- 可以启用定时任务。
+- 任务执行结果可追踪。
+- 低置信度资源不会直接自动下载。
+
+## 24.7 数据安全
+
+- 一键备份成功。
+- 备份文件能够校验。
+- 可以恢复备份。
+- 恢复前自动备份当前数据。
+- 恢复失败不破坏原数据。
+- 凭据不会明文写入日志。
+
+## 24.8 UI
+
+- 深色和浅色主题正常。
+- 主要页面布局统一。
+- 毛玻璃使用克制。
+- 动效流畅。
+- 长列表不卡顿。
+- 图片懒加载正常。
+- 加载、空状态、异常状态完整。
+- 高分辨率显示正常。
+
+---
+
+# 25. 首版交付清单
+
+V1.0 必须完成：
+
+- [ ] Windows 桌面应用。
+- [ ] Tauri 2 + Vue 3 + TypeScript + Rust。
+- [ ] SQLite 数据库。
+- [ ] 现代化 UI。
+- [ ] 工作台。
+- [ ] 资源站管理。
+- [ ] 自定义资源站。
+- [ ] 在线配置更新基础能力。
+- [ ] 单站搜索。
+- [ ] 多站并行搜索。
+- [ ] 资源解析。
+- [ ] 名称别名库。
+- [ ] 规则匹配。
+- [ ] 用户手动确认。
+- [ ] 资源筛选。
+- [ ] qBittorrent。
+- [ ] aria2。
+- [ ] Magnet 下载。
+- [ ] Torrent 文件下载。
+- [ ] BT URL 下载。
+- [ ] HTTP/HTTPS 下载。
+- [ ] 多下载器并行。
+- [ ] 下载任务管理。
+- [ ] 防重复提交。
+- [ ] 默认停止做种。
+- [ ] 自定义下载目录。
+- [ ] 自定义媒体库目录。
+- [ ] 媒体库扫描。
+- [ ] 文件识别。
+- [ ] 字幕关联。
+- [ ] 重复文件检测。
+- [ ] 文件操作预览。
+- [ ] 文件整理。
+- [ ] 文件操作历史。
+- [ ] 系统托盘。
+- [ ] 关闭窗口提醒。
+- [ ] 一键备份。
+- [ ] 一键恢复。
+- [ ] 日志管理。
+- [ ] Windows 安装包。
+
+迅雷、网盘、自动更新安装和多影视类型扩展不阻塞 V1.0。
+
+---
+
+# 26. 后续版本规划
+
+## V1.0：核心工作台
+
+实现：
+
+- 资源站。
+- 搜索。
+- 资源解析。
+- 资源匹配。
+- qBittorrent。
+- aria2。
+- 下载任务管理。
+- 媒体库。
+- 文件整理。
+- 托盘。
+- 备份恢复。
+
+## V1.5：自动化增强
+
+实现：
+
+- 自动化规则。
+- 定时任务。
+- 自动追更。
+- 自动下载白名单。
+- 资源站插件包。
+- 迅雷集成评估。
+- 自动更新。
+
+## V2.0：云端与多媒体扩展
+
+实现：
+
+- 百度网盘。
+- 夸克网盘。
+- 阿里云盘。
+- 天翼云盘。
+- 电影支持。
+- 电视剧支持。
+- 其他影视类型。
+- 高级媒体库管理。
+
+网盘必须逐个平台评估 API 能力，不能将所有网盘视为具有相同功能。
+
+---
+
+# 27. AI 开发 Agent 执行规范
+
+本项目可以使用 AI 编程 Agent 辅助开发。
+
+以下规则必须遵守。
+
+## 27.1 开发前
+
+Agent 必须先：
+
+1. 阅读本开发文档。
+2. 检查当前项目目录。
+3. 检查已完成的代码。
+4. 检查 Cargo.toml 和 package.json。
+5. 检查数据库迁移。
+6. 检查项目现有架构。
+7. 制定本阶段开发计划。
+
+不得未经检查就覆盖现有项目。
+
+## 27.2 开发原则
+
+- 不擅自更换技术栈。
+- 不擅自删除已有功能。
+- 不擅自扩大首版范围。
+- 不将复杂业务逻辑放在 Vue 页面。
+- 不在前端直接操作 SQLite。
+- 不将所有业务堆进一个 Rust 文件。
+- 不重复实现已有适配器。
+- 不使用未经确认的第三方 API。
+- 不伪造资源站和下载器能力。
+- 不为追求视觉效果牺牲实际功能。
+
+## 27.3 模块开发
+
+每个模块必须完成：
+
+1. 数据结构。
+2. 数据库设计。
+3. 后端接口。
+4. 前端交互。
+5. 错误处理。
+6. 日志记录。
+7. 单元测试。
+8. 集成测试。
+9. 使用说明。
+
+## 27.4 代码质量
+
+Rust：
+
+- 使用明确类型。
+- 避免不必要的 unwrap。
+- 合理使用 Result。
+- 异步任务必须处理取消和异常。
+- 不允许后台任务无限制创建。
+
+Vue：
+
+- TypeScript strict。
+- 组件单一职责。
+- 复用公共组件。
+- 避免超大页面文件。
+- 状态管理集中化。
+- 页面卸载时清理监听。
+
+数据库：
+
+- 所有结构变化使用迁移。
+- 关键操作使用事务。
+- 防止重复数据。
+- 保留必要历史记录。
+
+## 27.5 阶段验收
+
+每完成一个阶段：
+
+1. 编译通过。
+2. 单元测试通过。
+3. 关键集成测试通过。
+4. 手动验证核心流程。
+5. 检查日志。
+6. 更新开发文档。
+7. 更新完成清单。
+8. 明确遗留问题。
+
+不得将仅能启动或仅有 UI 的页面视为功能完成。
+
+## 27.6 开发优先级
+
+始终按照：
+
+```text
+稳定性
+   ↓
+数据正确性
+   ↓
+核心功能完整性
+   ↓
+用户体验
+   ↓
+视觉细节
+   ↓
+高级动效
+```
+
+优先保证资源搜索、下载管理和文件整理可靠，再逐步完善视觉和高级功能。
+
+---
+
+# 最终开发决策
+
+AnimeFlow 正式采用：
+
+**Tauri 2 + Vue 3 + TypeScript + Rust + SQLite**
+
+产品核心：
+
+**资源发现 → 资源匹配 → 下载管理 → 媒体库整理 → 自动化管理。**
+
+首版下载器优先级：
+
+1. qBittorrent。
+2. aria2。
+3. 迅雷（有成熟、稳定、合规方案才接入）。
+4. 网盘（最后阶段）。
+
+首版产品原则：
+
+- 默认半自动。
+- 支持手动和全自动。
+- 资源站并行搜索。
+- 名称别名库和规则匹配。
+- 多下载器并行工作。
+- 单任务默认不重复提交。
+- 默认不做种。
+- 文件操作先预览。
+- 自动化默认关闭。
+- 下载目录和媒体库目录自定义。
+- 本地数据可备份、可恢复。
+- 关闭窗口进入系统托盘。
+- 首版不建设完整动漫百科。
+- 首版不依赖网盘功能。
+
+**本文件为 AnimeFlow 的正式需求与开发基线。后续开发以本文件为准；若需求发生变化，必须先更新需求文档、架构设计和验收标准，再修改代码。**
